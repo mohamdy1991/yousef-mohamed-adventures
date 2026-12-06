@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no, maximum-scale=1">
+<meta name="theme-color" content="#79d2ff">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="description" content="لعبة مغامرات يوسف ومحمد: اختار الحيوان الصح واقود مركبتك على الطريق">
+<title>مغامرات يوسف ومحمد</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="assets/icons/icon-192.png">
+<link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="app">
+  <canvas id="stage"></canvas>
+
+  <section id="screen-title" class="screen">
+    <div class="title-art">
+      <h1 class="game-title"><span>مغامرات</span><span class="name">يوسف ومحمد</span></h1>
+    </div>
+    <button id="btn-start" class="big-btn pulse"><span>يلا نلعب</span></button>
+    <button id="btn-sound-title" class="icon-btn sound-toggle" aria-label="الصوت">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path class="solid" d="M4 9v6h4l5 4V5L8 9H4z"/><path class="wave" d="M16 8.5a4.5 4.5 0 0 1 0 7"/></svg>
+    </button>
+  </section>
+
+  <section id="screen-player" class="screen hidden">
+    <div class="title-art small">
+      <h1 class="game-title small"><span>مغامرات</span><span class="name">يوسف ومحمد</span></h1>
+    </div>
+    <h2 class="who-q">مين هيلعب؟</h2>
+    <div class="player-row">
+      <button id="btn-pick-yousef" class="player-btn" data-player="yousef">
+        <span class="p-emoji">🦁</span><span class="p-name">يوسف</span>
+      </button>
+      <button id="btn-pick-mohamed" class="player-btn" data-player="mohamed">
+        <span class="p-emoji">🐯</span><span class="p-name">محمد</span>
+      </button>
+    </div>
+    <button id="btn-ask-who" class="mid-btn ask-who"><span>اسمع السؤال تاني</span></button>
+    <button id="btn-sound-player" class="icon-btn sound-toggle" aria-label="الصوت">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path class="solid" d="M4 9v6h4l5 4V5L8 9H4z"/><path class="wave" d="M16 8.5a4.5 4.5 0 0 1 0 7"/></svg>
+    </button>
+  </section>
+
+  <section id="screen-select" class="screen hidden">
+    <header class="select-head">
+      <h2>اختار عربيتك</h2>
+      <button id="btn-back-title" class="icon-btn small" aria-label="رجوع">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+      </button>
+    </header>
+    <div id="vehicle-grid" class="vehicle-grid"></div>
+    <button id="btn-go" class="big-btn"><span>يلا بينا!</span></button>
+  </section>
+
+  <section id="screen-play" class="screen hidden">
+    <div id="hud">
+      <div id="question-card">
+        <img id="q-img" alt="">
+        <div id="q-text">اختار الأسد</div>
+        <button id="btn-ask-again" class="icon-btn ask" aria-label="اسمع السؤال تاني">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path class="solid" d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8a5 5 0 0 1 0 8"/><path d="M19 5.5a8.5 8.5 0 0 1 0 13"/></svg>
+        </button>
+      </div>
+      <div id="hud-top">
+        <div id="stars"><span class="star-glyph">★</span><span id="star-count">0</span></div>
+        <button id="btn-menu" class="icon-btn small" aria-label="القائمة">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+      </div>
+      <button id="btn-left" class="arrow-btn left" aria-label="يسار">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+      </button>
+      <button id="btn-right" class="arrow-btn right" aria-label="يمين">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+      </button>
+      <button id="btn-continue" class="big-btn pulse hidden"><span>استمرار</span></button>
+      <div id="feedback" class="hidden"><span id="feedback-text"></span></div>
+    </div>
+  </section>
+
+  <section id="screen-levelend" class="screen hidden">
+    <div class="panel">
+      <h2 id="levelend-title">خلصت المستوى!</h2>
+      <div id="levelend-stars" class="big-stars"></div>
+      <p id="levelend-line">شاطر!</p>
+      <button id="btn-next-level" class="big-btn"><span>اللي بعده</span></button>
+      <button id="btn-replay" class="mid-btn"><span>من الأول</span></button>
+    </div>
+  </section>
+
+  <section id="screen-pause" class="screen hidden">
+    <div class="panel">
+      <h2>نستريح شوية؟</h2>
+      <button id="btn-resume" class="big-btn"><span>كمّل</span></button>
+      <button id="btn-change-vehicle" class="mid-btn"><span>غيّر العربية</span></button>
+      <button id="btn-home" class="mid-btn"><span>الشاشة الأولى</span></button>
+      <button id="btn-sound-pause" class="mid-btn sound-toggle"><span>الصوت شغال</span></button>
+    </div>
+  </section>
+
+  <div id="rotate-hint" class="hidden">لف الموبايل بالطول أحسن</div>
+</div>
+<script src="js/game.js"></script>
+</body>
+</html>
