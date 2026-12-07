@@ -4,11 +4,12 @@
   'use strict';
 
   /* ================= ثوابت ================= */
+  var CFG = window.GAME_CFG || { id: 'ym2', multi: true };
   var W = 720, H = 1280;
   var HORIZON_Y = H * 0.42;
   var ROAD_TOP_HALF = W * 0.115;
   var ROAD_BOTTOM_HALF = W * 0.62;
-  var VEHICLE_P = 0.90;
+  var VEHICLE_P = 0.80;   /* فوق زراير السهمين بمسافة واضحة */
   var ROUNDS_PER_LEVEL = 8;
 
   var ANIMALS = [
@@ -66,8 +67,87 @@
   var PRAISE = ['praise_1', 'praise_2', 'praise_3', 'praise_4', 'praise_5'];
   var RETRY = ['retry_1', 'retry_2'];
 
+  /* ================= الأوضاع: حيوانات / حروف / أرقام ================= */
+  var AR_LETTERS = [
+    ['ا','الألف'],['ب','الباء'],['ت','التاء'],['ث','الثاء'],['ج','الجيم'],['ح','الحاء'],['خ','الخاء'],
+    ['د','الدال'],['ذ','الذال'],['ر','الراء'],['ز','الزاي'],['س','السين'],['ش','الشين'],['ص','الصاد'],
+    ['ض','الضاد'],['ط','الطاء'],['ظ','الظاء'],['ع','العين'],['غ','الغين'],['ف','الفاء'],['ق','القاف'],
+    ['ك','الكاف'],['ل','اللام'],['م','الميم'],['ن','النون'],['ه','الهاء'],['و','الواو'],['ي','الياء']
+  ];
+  var AR_ONES = ['', 'واحد', 'اتنين', 'تلاتة', 'أربعة', 'خمسة', 'ستة', 'سبعة', 'تمانية', 'تسعة'];
+  var AR_TEENS = ['عشرة', 'إحداشر', 'اتناشر', 'تلاتاشر', 'أربعتاشر', 'خمستاشر', 'ستاشر', 'سبعتاشر', 'تمنتاشر', 'تسعتاشر'];
+  var AR_TENS = ['', '', 'عشرين', 'تلاتين', 'أربعين', 'خمسين', 'ستين', 'سبعين', 'تمانين', 'تسعين'];
+  function arNum(n) {
+    if (n === 100) return 'مية';
+    if (n < 10) return AR_ONES[n];
+    if (n < 20) return AR_TEENS[n - 10];
+    var t = Math.floor(n / 10), o = n % 10;
+    return o ? AR_ONES[o] + ' و' + AR_TENS[t] : AR_TENS[t];
+  }
+  var EN_ONES = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'];
+  var EN_TENS = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
+  function enNum(n) {
+    if (n === 100) return 'one hundred';
+    if (n < 20) return EN_ONES[n];
+    var t = Math.floor(n / 10), o = n % 10;
+    return o ? EN_TENS[t] + ' ' + EN_ONES[o] : EN_TENS[t];
+  }
+  function arDigits(n) {
+    return String(n).replace(/[0-9]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'.charAt(+d); });
+  }
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+  function pad3(n) { return (n < 10 ? '00' : (n < 100 ? '0' : '')) + n; }
+
+  var ITEMS = { animals: [], ar_letters: [], en_letters: [], ar_numbers: [], en_numbers: [] };
+  var LETTER_COLORS = ['#ff7a59', '#3fa9e0', '#7ed957', '#c86bfa', '#ffb300', '#ff5a8a'];
+  ANIMALS.forEach(function (a) {
+    ITEMS.animals.push({ key: a.key, img: 'an_' + a.key, voice: 'q_' + a.key, text: 'اختار ' + a.ar, ar: a.ar });
+  });
+  AR_LETTERS.forEach(function (l, i) {
+    ITEMS.ar_letters.push({ key: 'arl' + i, glyph: l[0], voice: 'q_arl_' + pad2(i + 1), text: 'اختار حرف ' + l[1], ar: l[1] });
+  });
+  for (var ci = 0; ci < 26; ci++) {
+    var up = String.fromCharCode(65 + ci), lo = String.fromCharCode(97 + ci);
+    ITEMS.en_letters.push({ key: 'enl' + ci, up: up, lo: lo, voice: 'q_enl_' + lo, text: 'اختار حرف ' + up, ar: up });
+  }
+  for (var ni = 1; ni <= 100; ni++) {
+    ITEMS.ar_numbers.push({ key: 'arn' + ni, glyph: arDigits(ni), voice: 'q_arn_' + pad3(ni), text: 'اختار رقم ' + arNum(ni), ar: arNum(ni) });
+    ITEMS.en_numbers.push({ key: 'enn' + ni, glyph: String(ni), voice: 'q_enn_' + pad3(ni), text: 'اختار رقم ' + enNum(ni), ar: enNum(ni) });
+  }
+  window.__ITEMS = ITEMS;
+  var ITEM_BY_KEY = {};
+  Object.keys(ITEMS).forEach(function (m) { ITEMS[m].forEach(function (it) { ITEM_BY_KEY[it.key] = it; }); });
+
+  var MODES = [
+    { key: 'animals',    ar: 'حيوانات',        icon: '🦁', img: 'assets/animals/lion.webp', voice: 'mode_animals' },
+    { key: 'ar_letters', ar: 'حروف عربي',      icon: 'أ',  voice: 'mode_ar_letters' },
+    { key: 'en_letters', ar: 'حروف إنجليزي',   icon: 'Aa', voice: 'mode_en_letters' },
+    { key: 'ar_numbers', ar: 'أرقام عربي',     icon: '٣',  voice: 'mode_ar_numbers' },
+    { key: 'en_numbers', ar: 'أرقام إنجليزي',  icon: '3',  voice: 'mode_en_numbers' }
+  ];
+  var MODE = MODES[0];
+  /* حروف إنجليزي: كابتل بس / سمول بس / ميكس / كابتل وسمول مع بعض */
+  var EN_CASE = 'up';
+  var EN_CASES = ['up', 'lo', 'mix', 'both'];
+  function glyphOf(it) {
+    if (it.up) {
+      if (EN_CASE === 'both') return it.up + it.lo;
+      if (EN_CASE === 'lo') return it.lo;
+      if (EN_CASE === 'mix') return it.mixLower ? it.lo : it.up;
+      return it.up;
+    }
+    return it.glyph || '';
+  }
+  var RANGE = { ar_letters: [0, 27], en_letters: [0, 25], ar_numbers: [0, 9], en_numbers: [0, 9] };
+  /* حروف شبه بعض: بتظهر مع بعض في المستوى التاني */
+  var SIMILAR_GROUPS = [
+    ['arl1','arl2','arl3','arl24','arl27'], ['arl4','arl5','arl6'], ['arl7','arl8'], ['arl9','arl10'],
+    ['arl11','arl12'], ['arl13','arl14'], ['arl15','arl16'], ['arl17','arl18'], ['arl19','arl20'],
+    ['enl1','enl3','enl15','enl16'], ['enl12','enl13'], ['enl4','enl5'], ['enl14','enl16'], ['enl15','enl17']
+  ];
+
   /* ================= اللاعب ================= */
-  var PLAYERS = [
+  var PLAYERS = CFG.players || [
     { key: 'yousef',  ar: 'يوسف', emoji: '🦁' },
     { key: 'mohamed', ar: 'محمد', emoji: '🐯' }
   ];
@@ -90,16 +170,24 @@
     var p = PLAYER.key, n = PLAYER.ar;
     VOICE_FILES = {};
     VOICE_TEXT = {};
-    NAMED_VOICE.forEach(function (k) { VOICE_FILES[k] = 'assets/audio/' + p + '_' + k + '.ogg'; });
+    var pre = p ? p + '_' : '';
+    NAMED_VOICE.forEach(function (k) { VOICE_FILES[k] = 'assets/audio/' + pre + k + '.ogg'; });
     SHARED_VOICE.forEach(function (k) { VOICE_FILES[k] = 'assets/audio/' + k + '.ogg'; });
-    VOICE_FILES['who_' + p] = 'assets/audio/who_' + p + '.ogg';
+    if (p) VOICE_FILES['who_' + p] = 'assets/audio/who_' + p + '.ogg';
+    /* أصوات الأوضاع الجديدة: مشتركة بين اللعبتين، من غير اسم */
+    VOICE_FILES.ui_mode = 'assets/audio/ui_mode.ogg';
+    VOICE_TEXT.ui_mode = 'اختار اللعبة';
+    MODES.forEach(function (m) { VOICE_FILES[m.voice] = 'assets/audio/' + m.voice + '.ogg'; VOICE_TEXT[m.voice] = m.ar; });
+    ['ar_letters', 'en_letters', 'ar_numbers', 'en_numbers'].forEach(function (m) {
+      ITEMS[m].forEach(function (it) { VOICE_FILES[it.voice] = 'assets/audio/' + it.voice + '.ogg'; VOICE_TEXT[it.voice] = it.text; });
+    });
 
     VOICE_TEXT.ui_hello = 'أهلاً يا ' + n + '!';
     VOICE_TEXT.ui_pick = 'اختار عربيتك';
     VOICE_TEXT.ui_go = 'يلا بينا!';
     VOICE_TEXT.ui_again = 'تحب نلعب تاني؟';
     VOICE_TEXT.ui_who = 'مين هيلعب؟ يوسف ولا محمد؟';
-    VOICE_TEXT['who_' + p] = n;
+    if (p) VOICE_TEXT['who_' + p] = n;
     VOICE_TEXT.praise_1 = 'برافو يا ' + n + '!';
     VOICE_TEXT.praise_2 = 'أحسنت يا ' + n + '!';
     VOICE_TEXT.praise_3 = 'شاطر يا ' + n + '!';
@@ -108,7 +196,7 @@
     VOICE_TEXT.retry_1 = 'معلش يا ' + n + '، حاول تاني!';
     VOICE_TEXT.retry_2 = 'ركز يا ' + n + '، أنت تقدر!';
     ANIMALS.forEach(function (a) {
-      VOICE_FILES['q_' + a.key] = 'assets/audio/' + p + '_q_' + a.key + '.ogg';
+      VOICE_FILES['q_' + a.key] = 'assets/audio/' + pre + 'q_' + a.key + '.ogg';
       VOICE_TEXT['q_' + a.key] = 'يا ' + n + '، اختار ' + a.ar;
     });
   }
@@ -314,7 +402,7 @@
     roadScroll: 0, t: 0, last: 0, paused: false,
     view: { w: 360, h: 640 }, scale: 1, offX: 0, offY: 0
   };
-  window.__ymGame = G;  /* للاختبار الآلي */
+  window.__ymGame = G; window.__G = G;  /* للاختبار الآلي */
 
   function resize() {
     var dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -334,6 +422,11 @@
   function halfAt(p) { return ROAD_TOP_HALF + (ROAD_BOTTOM_HALF - ROAD_TOP_HALF) * p * p; }
   function yAt(p) { return HORIZON_Y + (H - HORIZON_Y) * Math.pow(clamp(p, 0, 1), 1.45); }
   function xAt(lane, p) { return W / 2 + ((lane - 1) * (2 / 3)) * halfAt(p); }
+  /* عكس yAt: إيه الـ p بتاع نقطة على ارتفاع y */
+  function pAtY(y) {
+    var t = clamp((y - HORIZON_Y) / (H - HORIZON_Y), 0, 1);
+    return Math.pow(t, 1 / 1.45);
+  }
   function scaleAt(p) { return 0.26 + 0.86 * Math.pow(clamp(p, 0, 1), 1.2); }
 
   function drawSprite(im, x, yBase, h, alpha) {
@@ -342,6 +435,17 @@
     ctx.save();
     if (alpha !== undefined) ctx.globalAlpha = alpha;
     ctx.drawImage(im, x - w / 2, yBase - h, w, h);
+    ctx.restore();
+  }
+
+  /* رسم مايل شوية عشان الشكل يمشي مع انحناء الطريق لبعيد */
+  function drawLean(im, x, xTop, y, w, h, alpha) {
+    if (!im || !im.complete || !im.naturalWidth) return;
+    ctx.save();
+    if (alpha !== undefined) ctx.globalAlpha = alpha;
+    ctx.translate(x, y);
+    ctx.transform(1, 0, (x - xTop) / h, 1, 0, 0);
+    ctx.drawImage(im, -w / 2, -h, w, h);
     ctx.restore();
   }
 
@@ -492,10 +596,20 @@
       if (pr.p > 1.15) { pr.p = 0.02; pr.side = Math.random() < 0.5 ? -1 : 1; pr.off = 0.06 + Math.random() * 0.10; }
       if (pr.p < 0.05) continue;
       var sc = scaleAt(pr.p);
-      var x = W / 2 + pr.side * (halfAt(pr.p) + pr.off * W);
       var y = yAt(pr.p);
       var im = IMG[pr.img];
+      var aspect = (im && im.naturalWidth) ? im.naturalWidth / im.naturalHeight : 1;
       var h = (pr.img === 'prop_house' ? 190 : 150) * sc;
+      var w = h * aspect;
+      /* الشجر والبيوت تفضل بره الطريق خالص، مفيش حاجة تدخل الحارات */
+      /* حافة الطريق عند قاع الشكل وعند أعلاه، وناخد الأوسع، ونزق الشكل بره الحافة + هامش */
+      var roadHalf = Math.max(halfAt(pr.p), halfAt(pAtY(Math.max(y - h, 0))));
+      var clearance = Math.max(pr.off * W, w / 2 + 26);
+      var x = W / 2 + pr.side * (roadHalf + clearance);
+      var innerEdge = x - pr.side * (w / 2);
+      var roadEdge = W / 2 + pr.side * roadHalf;
+      pr._r = { x: x, w: w, h: h, y: y, p: pr.p, side: pr.side, roadHalf: roadHalf, gap: pr.side * (innerEdge - roadEdge) };
+      if (pr._r.gap < 8) { continue; }   /* لو مش بره الطريق بمسافة كافية، منرسمهوش */
       drawSprite(im, x, y, h, clamp((pr.p - 0.05) * 4, 0, 1));
     }
   }
@@ -511,13 +625,23 @@
       var y = yAt(p);
       var half = halfAt(p);
       var laneGap = (2 / 3) * half;
-      var im = IMG['an_' + it.key];
+      var itemInfo = ITEM_BY_KEY[it.key];
+      var hasGlyph = !!(itemInfo && (itemInfo.glyph || itemInfo.up));
+      var glyph = hasGlyph ? glyphOf(itemInfo) : '';
+      it._g = glyph;
+      var im = itemInfo && itemInfo.img ? IMG[itemInfo.img] : null;
+      var aspect = hasGlyph ? 0.86 : ((im && im.naturalWidth) ? im.naturalWidth / im.naturalHeight : 1);
       var h = 231 * scaleAt(p);
-      var w = spriteW(im, h);
-      /* ما نخليش الحيوانات تتراكب فوق بعض: نقصر العرض على عرض الحارة */
-      var maxW = laneGap * 1.12;
-      if (w > maxW) { w = maxW; h = w / (spriteW(im, 100) / 100); }
+      var w = h * aspect;
+      /* الحارة بتضيق لفوق، فالمقاس بيتظبط على أعلى الشكل عشان يفضل جوه حارته */
+      for (var fit = 0; fit < 3; fit++) {
+        var laneTop = (2 / 3) * halfAt(pAtY(y - h)) * 0.90;
+        if (w > laneTop) { w = laneTop; h = w / aspect; }
+      }
+      var maxW = laneGap * 0.94;
+      if (w > maxW) { w = maxW; h = w / aspect; }
       var x = clamp(xAt(it.lane, p), w / 2 + 6, W - w / 2 - 6);
+      it._r = { x: x, xTop: x, w: w, h: h, y: y, p: p, lane: it.lane };
       /* ظل */
       ctx.save();
       ctx.globalAlpha = 0.18 * clamp(p, 0, 1);
@@ -526,7 +650,9 @@
       ctx.ellipse(x, y, w * 0.3, h * 0.06, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
-      if (im && im.complete && im.naturalWidth) {
+      if (hasGlyph) {
+        drawGlyphCard(itemInfo, glyph, x, y, w, h, it.lane);
+      } else if (im && im.complete && im.naturalWidth) {
         drawSprite(im, x, y, h, 1);
       } else {
         /* بديل مؤقت لو الصورة لسه ما نزلتش */
@@ -546,13 +672,46 @@
     }
   }
 
+  function drawGlyphCard(info, glyph, x, y, w, h, lane) {
+    var col = LETTER_COLORS[(info.key.length + glyph.charCodeAt(0) + lane) % LETTER_COLORS.length];
+    var cw = w * 0.92, ch = h * 0.78;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.fillStyle = 'rgba(0,0,0,0.18)';
+    roundRect(-cw / 2 + 4, -ch + 12, cw, ch, cw * 0.2); ctx.fill();
+    var gr = ctx.createLinearGradient(0, -ch, 0, 0);
+    gr.addColorStop(0, '#ffffff'); gr.addColorStop(1, '#fff1d0');
+    ctx.fillStyle = gr;
+    roundRect(-cw / 2, -ch, cw, ch, cw * 0.2); ctx.fill();
+    ctx.lineWidth = Math.max(4, cw * 0.05);
+    ctx.strokeStyle = col;
+    ctx.stroke();
+    var len = glyph.length;
+    var fs = ch * (len === 1 ? 0.72 : (len === 2 ? 0.56 : 0.44));
+    ctx.fillStyle = col;
+    ctx.font = '900 ' + Math.round(fs) + 'px "Baloo Bhaijaan 2", "Noto Kufi Arabic", Tahoma, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(glyph, 0, -ch * 0.47);
+    ctx.restore();
+  }
+
   function drawVehicle() {
     var p = VEHICLE_P;
     var y = yAt(p);
-    var h = 196;
     var im = IMG['veh_' + G.vehicle];
-    var w = spriteW(im, h);
+    var aspect = (im && im.naturalWidth) ? im.naturalWidth / im.naturalHeight : 0.92;
+    var h = 196;
+    var w = h * aspect;
+    /* العربية جوه حارتها: نقيس على أعلى نقطة فيها وعلى قاعدتها */
+    for (var fit = 0; fit < 3; fit++) {
+      var laneTop = (2 / 3) * halfAt(pAtY(y - h)) * 0.86;
+      if (w > laneTop) { w = laneTop; h = w / aspect; }
+    }
+    var laneBase = (2 / 3) * halfAt(p) * 0.86;
+    if (w > laneBase) { w = laneBase; h = w / aspect; }
     var x = clamp(xAt(G.laneFloat, p), w / 2 + 6, W - w / 2 - 6);
+    G._vr = { x: x, xTop: x, w: w, h: h, y: y, p: p, lane: G.laneFloat };
     var tilt = (G.laneTarget - G.laneFloat) * 0.10;
     ctx.save();
     ctx.globalAlpha = 0.2;
@@ -660,7 +819,7 @@
   }
 
   /* ================= الشاشات ================= */
-  var SCREENS = ['title', 'player', 'select', 'play', 'pause', 'levelend'];
+  var SCREENS = ['title', 'player', 'mode', 'range', 'select', 'play', 'pause', 'levelend'];
   function show(name) {
     SCREENS.forEach(function (s) {
       var el = $('screen-' + s);
@@ -712,7 +871,7 @@
   }
 
   function saveProgress() {
-    store('ym.save.v1', { vehicle: G.vehicle, level: G.level, totalCorrect: G.totalCorrect });
+    store(CFG.id + '.save.v1', { vehicle: G.vehicle, level: G.level, totalCorrect: G.totalCorrect });
   }
 
   /* ================= الأسئلة ================= */
@@ -721,6 +880,9 @@
     SIMILAR.forEach(function (pair) {
       if (pair[0] === key) out.push(pair[1]);
       if (pair[1] === key) out.push(pair[0]);
+    });
+    SIMILAR_GROUPS.forEach(function (grp) {
+      if (grp.indexOf(key) >= 0) grp.forEach(function (k) { if (k !== key && out.indexOf(k) < 0) out.push(k); });
     });
     return out;
   }
@@ -736,10 +898,11 @@
 
   function newWave() {
     var used = {};
-    var target = pick(ANIMALS);
+    var pool = currentPool();
+    var target = pick(pool);
     used[target.key] = true;
 
-    var candidates = ANIMALS.filter(function (a) { return a.key !== target.key; });
+    var candidates = pool.filter(function (a) { return a.key !== target.key; });
     if (G.level >= 2) {
       var sim = similarKeys(target.key);
       var near = candidates.filter(function (a) { return sim.indexOf(a.key) >= 0; });
@@ -766,6 +929,15 @@
       { key: distractors[0].key, lane: others[0], p: 0 },
       { key: distractors[1].key, lane: others[1], p: 0 }
     ];
+    /* وضع الميكس: كل كارت حرف واحد، وبعضهم كابتل وبعضهم سمول */
+    if (MODE.key === 'en_letters' && EN_CASE === 'mix') {
+      var lows = items.map(function () { return Math.random() < 0.5; });
+      if (lows[0] === lows[1] && lows[1] === lows[2]) { lows[0] = !lows[0]; }
+      items.forEach(function (it, idx) {
+        var pool = ITEM_BY_KEY[it.key];
+        if (pool) pool.mixLower = lows[idx];
+      });
+    }
 
     $('btn-continue').classList.add('hidden');
     G.wave = { target: target, items: items, targetLane: targetLane, progress: 0, duration: waveDuration(), evaluated: false, hold: true };
@@ -773,11 +945,30 @@
     setTimeout(function () { if (G.screen === 'play' && G.wave && G.wave.target === target) askQuestion(target); }, 350);
   }
 
-  function setQuestion(animal) {
-    $('q-text').textContent = 'اختار ' + animal.ar;
-    var im = $('q-img');
-    im.src = 'assets/animals/' + animal.key + '.webp';
-    im.alt = animal.ar;
+  function currentPool() {
+    var list = ITEMS[MODE.key];
+    var r = RANGE[MODE.key];
+    return r ? list.slice(r[0], r[1] + 1) : list;
+  }
+
+  function setQuestion(item) {
+    var hasGlyph = !!(item.glyph || item.up);
+    var g = hasGlyph ? glyphOf(item) : '';
+    /* في وضع كابتل وسمول النص بيقول الحرف الكبير بس، الكارت هو اللي بيوري الاتنين */
+    var qName = (item.up && EN_CASE === 'both') ? item.up : g;
+    $('q-text').textContent = item.up ? ('اختار حرف ' + qName) : item.text;
+    var im = $('q-img'), gl = $('q-glyph');
+    if (hasGlyph) {
+      im.classList.add('hidden');
+      gl.classList.remove('hidden');
+      gl.textContent = g;
+      gl.classList.toggle('two', g.length > 1);
+    } else {
+      gl.classList.add('hidden');
+      im.classList.remove('hidden');
+      im.src = 'assets/animals/' + item.key + '.webp';
+      im.alt = item.ar;
+    }
   }
 
   function askQuestion(animal) {
@@ -795,7 +986,7 @@
     }
     clearTimeout(holdTimer);
     holdTimer = setTimeout(release, 3400);
-    Voice.play('q_' + animal.key, null, release);
+    Voice.play(animal.voice, null, release);
   }
 
   var feedbackTimer = null;
@@ -882,7 +1073,7 @@
     var p = playerByKey(key);
     if (!p) return;
     PLAYER = p;
-    store('ym.player.v1', key);
+    store(CFG.id + '.player.v1', key);
     buildVoiceTables();
     Voice.preload();
     Sound.unlock();
@@ -891,14 +1082,170 @@
     function go() {
       if (went) return;
       went = true;
-      buildVehicleGrid();
-      show('select');
-      Voice.play('ui_hello', null, function () {
-        setTimeout(function () { if (G.screen === 'select') Voice.play('ui_pick'); }, 200);
-      });
+      goMode(true);
     }
     Voice.play('who_' + key, null, go);
     setTimeout(go, 2600);
+  }
+
+  /* ================= اختيار الوضع ================= */
+  var modeSeq = 0;
+  function buildModeGrid() {
+    var grid = $('mode-grid');
+    grid.innerHTML = '';
+    MODES.forEach(function (m) {
+      var b = document.createElement('button');
+      b.className = 'mode-btn';
+      b.dataset.mode = m.key;
+      if (m.key === MODE.key && restore(CFG.id + '.mode.v1', '')) b.classList.add('last');
+      b.innerHTML = '<span class="m-icon"></span><span class="m-name"></span>';
+      if (m.img) { b.querySelector('.m-icon').innerHTML = '<img src="' + m.img + '" alt="">'; }
+      else { b.querySelector('.m-icon').textContent = m.icon; }
+      b.querySelector('.m-name').textContent = m.ar;
+      b.addEventListener('click', function () { chooseMode(m); });
+      grid.appendChild(b);
+    });
+  }
+  function lightMode(key) {
+    Array.prototype.forEach.call(document.querySelectorAll('.mode-btn'), function (b) {
+      b.classList.toggle('speaking', b.dataset.mode === key);
+    });
+  }
+  /* بيقول اسم كل وضع وزراره بينور ويكبر وقت ما اسمه يتقال */
+  function sayModes(withHello) {
+    var my = ++modeSeq;
+    lightMode(null);
+    function alive() { return my === modeSeq && G.screen === 'mode'; }
+    var i = 0;
+    function next() {
+      if (!alive()) return;
+      if (i >= MODES.length) { lightMode(null); return; }
+      var m = MODES[i++];
+      lightMode(m.key);
+      var moved = false;
+      function after() { if (moved) return; moved = true; setTimeout(next, 250); }
+      Voice.play(m.voice, null, after);
+      setTimeout(after, 2600);
+    }
+    function afterPrompt() { setTimeout(next, 200); }
+    function prompt() {
+      if (!alive()) return;
+      var done = false;
+      function once() { if (done) return; done = true; afterPrompt(); }
+      Voice.play('ui_mode', null, once);
+      setTimeout(once, 2600);
+    }
+    if (withHello) {
+      var d = false;
+      var h = function () { if (d) return; d = true; prompt(); };
+      Voice.play('ui_hello', null, h);
+      setTimeout(h, 2600);
+    } else { prompt(); }
+  }
+  function goMode(withHello) {
+    G.paused = false;
+    buildModeGrid();
+    show('mode');
+    sayModes(withHello);
+  }
+  function chooseMode(m) {
+    modeSeq++;
+    Sound.unlock();
+    Sound.tap();
+    MODE = m;
+    store(CFG.id + '.mode.v1', m.key);
+    lightMode(m.key);
+    var went = false;
+    function go() {
+      if (went) return;
+      went = true;
+      lightMode(null);
+      if (RANGE[m.key]) { goRange(); } else { goSelect(); }
+    }
+    Voice.play(m.voice, null, function () { setTimeout(go, 150); });
+    setTimeout(go, 2600);
+  }
+  function goSelect() {
+    buildVehicleGrid();
+    show('select');
+    Voice.play('ui_pick');
+  }
+
+  /* ================= اختيار مدى الحروف (للأهل) ================= */
+  function rangeList() { return ITEMS[MODE.key]; }
+  function goRange() {
+    var ar = MODE.key === 'ar_letters';
+    var isNum = MODE.key.indexOf('numbers') >= 0;
+    $('screen-range').classList.toggle('ltr', MODE.key.indexOf('en_') === 0);
+    $('screen-range').classList.toggle('nums', isNum);
+    $('range-title').textContent = isNum ? (MODE.ar + ': من رقم إيه لرقم إيه؟') : (MODE.ar + ': من إيه لإيه؟');
+    var enCase = MODE.key === 'en_letters';
+    $('case-row').classList.toggle('hidden', !enCase);
+    if (enCase) updateCaseButtons();
+    renderRange();
+    show('range');
+  }
+  function shortGlyph(it) { return MODE.key.indexOf('numbers') >= 0 ? it.glyph : glyphOf(it).charAt(0); }
+  function renderRange() {
+    var list = rangeList(), r = RANGE[MODE.key];
+    if (MODE.key === 'en_letters' && EN_CASE === 'mix') {
+      list.forEach(function (it, i) { it.mixLower = (i % 2) === 1; });
+    }
+    $('range-from').textContent = shortGlyph(list[r[0]]);
+    $('range-to').textContent = shortGlyph(list[r[1]]);
+    var strip = $('range-strip');
+    strip.innerHTML = '';
+    var isNum = MODE.key.indexOf('numbers') >= 0;
+    list.forEach(function (it, i) {
+      if (isNum) return;
+      var c = document.createElement('button');
+      c.className = 'chip' + (i >= r[0] && i <= r[1] ? ' on' : '');
+      c.textContent = shortGlyph(it);
+      c.addEventListener('click', function () {
+        /* ضغطة على حرف: يقرّب أقرب حد (البداية أو النهاية) ليه */
+        var rr = RANGE[MODE.key];
+        if (Math.abs(i - rr[0]) <= Math.abs(i - rr[1])) setRange(i, rr[1]); else setRange(rr[0], i);
+      });
+      strip.appendChild(c);
+    });
+    var cnt = r[1] - r[0] + 1;
+    var arMode = MODE.key.indexOf('ar_') === 0;
+    /* جمع صحيح: من ٣ لـ ١٠ "أرقام"، والباقي "رقم" */
+    var word = (cnt >= 3 && cnt <= 10) ? (isNum ? ' أرقام' : ' حروف') : (isNum ? ' رقم' : ' حرف');
+    $('range-count').textContent = (arMode && isNum ? arDigits(cnt) : cnt) + word;
+  }
+  function updateCaseButtons() {
+    EN_CASES.forEach(function (c) {
+      var b = $('case-' + c);
+      if (b) b.classList.toggle('on', EN_CASE === c);
+    });
+  }
+  function setCase(c) {
+    if (EN_CASE === c) return;
+    EN_CASE = c;
+    store(CFG.id + '.encase.v1', c);
+    updateCaseButtons();
+    renderRange();
+    Sound.tap();
+    var list = rangeList();
+    if (list && list.length) Voice.play(list[RANGE[MODE.key][0]].voice);
+  }
+  function setRange(a, b) {
+    var n = rangeList().length;
+    a = clamp(a, 0, n - 1); b = clamp(b, 0, n - 1);
+    if (b - a < 2) {                       /* لازم ٣ حروف على الأقل */
+      if (a !== RANGE[MODE.key][0]) a = Math.max(0, b - 2); else b = Math.min(n - 1, a + 2);
+      if (b - a < 2) a = Math.max(0, b - 2);
+    }
+    RANGE[MODE.key] = [a, b];
+    store(CFG.id + '.range.v1', RANGE);
+    renderRange();
+  }
+  function stepRange(which, d) {
+    var r = RANGE[MODE.key];
+    Sound.tap();
+    if (which === 'from') setRange(r[0] + d, r[1]); else setRange(r[0], r[1] + d);
+    if (MODE.key.indexOf('numbers') >= 0) Voice.play(rangeList()[RANGE[MODE.key][which === 'from' ? 0 : 1]].voice);
   }
 
   /* ================= اللعب ================= */
@@ -958,7 +1305,7 @@
     ctx.translate(G.offX, G.offY);
     ctx.scale(G.scale, G.scale);
 
-    if (G.screen === 'title' || G.screen === 'select') {
+    if (G.screen === 'title' || G.screen === 'select' || G.screen === 'mode' || G.screen === 'range') {
       drawTitleBg();
       drawParticles(dt);
     } else {
@@ -1081,10 +1428,23 @@
   }
 
   /* ================= التشغيل ================= */
+  window.__dbg = { halfAt: halfAt, pAtY: pAtY, xAt: xAt, yAt: yAt, scaleAt: scaleAt, W: W, H: H, VEHICLE_P: VEHICLE_P };
+
   function init() {
+    /* ترحيل محفوظات النسخة القديمة (اللاعب + العربية + النجوم) لأول مرة بعد التحديث */
+    if (CFG.migrate) {
+      try {
+        if (CFG.migrate.save && !localStorage.getItem(CFG.id + '.save.v1') && localStorage.getItem(CFG.migrate.save)) {
+          localStorage.setItem(CFG.id + '.save.v1', localStorage.getItem(CFG.migrate.save));
+        }
+        if (CFG.migrate.player && !localStorage.getItem(CFG.id + '.player.v1') && localStorage.getItem(CFG.migrate.player)) {
+          localStorage.setItem(CFG.id + '.player.v1', localStorage.getItem(CFG.migrate.player));
+        }
+      } catch (e) {}
+    }
     resize();
     initScenery();
-    var savedPlayer = playerByKey(restore('ym.player.v1', ''));
+    var savedPlayer = playerByKey(restore(CFG.id + '.player.v1', ''));
     if (savedPlayer) { PLAYER = savedPlayer; buildVoiceTables(); }
     Voice.preload();
     bindDrag();
@@ -1099,19 +1459,38 @@
     $('btn-start').addEventListener('click', function () {
       Sound.unlock();
       goFullscreen();
-      askWho();
+      if (CFG.multi) { askWho(); } else { buildVoiceTables(); Voice.preload(); goMode(true); }
     });
 
     Array.prototype.forEach.call(document.querySelectorAll('.player-btn'), function (b) {
       b.addEventListener('click', function () { choosePlayer(b.dataset.player); });
     });
-    $('btn-ask-who').addEventListener('click', function () {
+    if ($('btn-ask-who')) $('btn-ask-who').addEventListener('click', function () {
       Sound.unlock();
       Sound.tap();
       Voice.play('ui_who');
     });
 
-    $('btn-back-title').addEventListener('click', function () { Sound.tap(); show('title'); });
+    $('btn-back-title').addEventListener('click', function () { Sound.tap(); G.paused = false; modeSeq++; goMode(false); });
+    $('btn-ask-mode').addEventListener('click', function () { Sound.unlock(); Sound.tap(); sayModes(false); });
+    EN_CASES.forEach(function (c) {
+      var b = $('case-' + c);
+      if (b) b.addEventListener('click', function () { setCase(c); });
+    });
+    $('btn-range-go').addEventListener('click', function () { Sound.unlock(); Sound.tap(); startGame(); });
+    $('btn-range-car').addEventListener('click', function () { Sound.tap(); goSelect(); });
+    $('btn-range-back').addEventListener('click', function () { Sound.tap(); goMode(false); });
+    $('rf-prev').addEventListener('click', function () { stepRange('from', -1); });
+    $('rf-next').addEventListener('click', function () { stepRange('from', 1); });
+    $('rt-prev').addEventListener('click', function () { stepRange('to', -1); });
+    $('rt-next').addEventListener('click', function () { stepRange('to', 1); });
+    $('rf-prev10').addEventListener('click', function () { stepRange('from', -10); });
+    $('rf-next10').addEventListener('click', function () { stepRange('from', 10); });
+    $('rt-prev10').addEventListener('click', function () { stepRange('to', -10); });
+    $('rt-next10').addEventListener('click', function () { stepRange('to', 10); });
+    $('btn-change-mode').addEventListener('click', function () {
+      Sound.tap(); G.wave = null; Sound.stopMusic(); goMode(false);
+    });
     $('btn-go').addEventListener('click', function () { startGame(); });
     $('btn-ask-again').addEventListener('click', function () {
       Sound.tap();
@@ -1163,18 +1542,42 @@
     document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
     document.addEventListener('dblclick', function (e) { e.preventDefault(); });
 
-    var saved = restore('ym.save.v1', null);
+    var savedCase = restore(CFG.id + '.encase.v1', 'up');
+    if (EN_CASES.indexOf(savedCase) >= 0) EN_CASE = savedCase;
+    var savedRange = restore(CFG.id + '.range.v1', null);
+    if (savedRange) {
+      Object.keys(RANGE).forEach(function (k) {
+        var r = savedRange[k], n = ITEMS[k].length;
+        if (r && r.length === 2 && r[0] >= 0 && r[1] < n && r[1] - r[0] >= 2) RANGE[k] = r;
+      });
+    }
+    var saved = restore(CFG.id + '.save.v1', null);
     if (saved) {
       if (saved.vehicle) G.vehicle = saved.vehicle;
       if (saved.level) G.level = clamp(saved.level, 1, 3);
       if (saved.totalCorrect) G.totalCorrect = saved.totalCorrect;
     }
+    var savedMode = restore(CFG.id + '.mode.v1', '');
+    MODES.forEach(function (m) { if (m.key === savedMode) MODE = m; });
     buildVehicleGrid();
     show('title');
 
     try {
       if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
-        navigator.serviceWorker.register('sw.js').catch(function () {});
+        /* لو نسخة جديدة من الـ service worker اشتغلت، نعمل reload مرة واحدة عشان التحديث يبان */
+        var hadController = !!navigator.serviceWorker.controller;
+        navigator.serviceWorker.addEventListener('controllerchange', function () {
+          if (!hadController) { hadController = true; return; }
+          try {
+            var last = +sessionStorage.getItem('swReloadAt') || 0;
+            if (Date.now() - last < 60000) return;
+            sessionStorage.setItem('swReloadAt', String(Date.now()));
+          } catch (e2) {}
+          location.reload();
+        });
+        navigator.serviceWorker.register('sw.js').then(function (reg) {
+          if (reg && reg.update) { reg.update().catch(function () {}); }
+        }).catch(function () {});
       }
     } catch (e) { /* سياق مقيّد: مفيش service worker، عادي */ }
     requestAnimationFrame(loop);

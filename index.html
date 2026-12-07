@@ -7,7 +7,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="description" content="لعبة مغامرات يوسف ومحمد: اختار الحيوان الصح واقود مركبتك على الطريق">
+<meta name="description" content="لعبة مغامرات يوسف ومحمد: اختار الصح واقود مركبتك على الطريق">
 <title>مغامرات يوسف ومحمد</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="assets/icons/icon-192.png">
@@ -47,6 +47,55 @@
     </button>
   </section>
 
+  <section id="screen-mode" class="screen hidden">
+    <h2 class="who-q">اختار اللعبة</h2>
+    <div id="mode-grid" class="mode-grid"></div>
+    <button id="btn-ask-mode" class="mid-btn ask-who"><span>اسمع تاني</span></button>
+  </section>
+
+  <section id="screen-range" class="screen hidden">
+    <div class="panel range-panel">
+      <h2 id="range-title">من حرف إيه لحرف إيه؟</h2>
+      <div class="range-row">
+        <div class="range-pick">
+          <span class="range-label">من</span>
+          <div class="stepper">
+            <button id="rf-prev10" class="step-btn ten" aria-label="عشرة للخلف">‹‹</button><button id="rf-prev" class="step-btn" aria-label="السابق">‹</button>
+            <span id="range-from" class="range-glyph">أ</span>
+            <button id="rf-next" class="step-btn" aria-label="التالي">›</button><button id="rf-next10" class="step-btn ten" aria-label="عشرة للأمام">››</button>
+          </div>
+        </div>
+        <div class="range-pick">
+          <span class="range-label">إلى</span>
+          <div class="stepper">
+            <button id="rt-prev10" class="step-btn ten" aria-label="عشرة للخلف">‹‹</button><button id="rt-prev" class="step-btn" aria-label="السابق">‹</button>
+            <span id="range-to" class="range-glyph">ي</span>
+            <button id="rt-next" class="step-btn" aria-label="التالي">›</button><button id="rt-next10" class="step-btn ten" aria-label="عشرة للأمام">››</button>
+          </div>
+        </div>
+      </div>
+      <div id="case-row" class="case-row hidden">
+        <button id="case-up" class="case-btn on" aria-label="كابتل بس">
+          <span class="case-sample"><i class="mini-card c1">A</i></span><small>كابتل بس</small>
+        </button>
+        <button id="case-lo" class="case-btn" aria-label="سمول بس">
+          <span class="case-sample"><i class="mini-card c2">a</i></span><small>سمول بس</small>
+        </button>
+        <button id="case-mix" class="case-btn" aria-label="ميكس">
+          <span class="case-sample"><i class="mini-card c3">A</i><i class="mini-card c4">b</i></span><small>ميكس</small>
+        </button>
+        <button id="case-both" class="case-btn" aria-label="كابتل وسمول مع بعض">
+          <span class="case-sample"><i class="mini-card c5">Aa</i></span><small>كابتل وسمول</small>
+        </button>
+      </div>
+      <div id="range-strip" class="range-strip"></div>
+      <div id="range-count" class="range-count"></div>
+      <button id="btn-range-go" class="big-btn pulse"><span>يلا نلعب</span></button>
+      <button id="btn-range-car" class="mid-btn"><span>غيّر العربية</span></button>
+      <button id="btn-range-back" class="mid-btn"><span>غيّر اللعبة</span></button>
+    </div>
+  </section>
+
   <section id="screen-select" class="screen hidden">
     <header class="select-head">
       <h2>اختار عربيتك</h2>
@@ -61,7 +110,7 @@
   <section id="screen-play" class="screen hidden">
     <div id="hud">
       <div id="question-card">
-        <img id="q-img" alt="">
+        <img id="q-img" alt=""><div id="q-glyph" class="hidden"></div>
         <div id="q-text">اختار الأسد</div>
         <button id="btn-ask-again" class="icon-btn ask" aria-label="اسمع السؤال تاني">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path class="solid" d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8a5 5 0 0 1 0 8"/><path d="M19 5.5a8.5 8.5 0 0 1 0 13"/></svg>
@@ -98,7 +147,8 @@
     <div class="panel">
       <h2>نستريح شوية؟</h2>
       <button id="btn-resume" class="big-btn"><span>كمّل</span></button>
-      <button id="btn-change-vehicle" class="mid-btn"><span>غيّر العربية</span></button>
+      <button id="btn-change-vehicle" class="mid-btn with-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 15.5v-2.2l2.1-4.6h12.8l2.1 4.6v2.2"/><path d="M3.5 12.6h17"/><circle cx="7.6" cy="16.4" r="1.9"/><circle cx="16.4" cy="16.4" r="1.9"/></svg><span>غيّر العربية</span></button>
+      <button id="btn-change-mode" class="mid-btn with-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.6" y="3.6" width="7.2" height="7.2" rx="2"/><rect x="13.2" y="3.6" width="7.2" height="7.2" rx="2"/><rect x="3.6" y="13.2" width="7.2" height="7.2" rx="2"/><rect x="13.2" y="13.2" width="7.2" height="7.2" rx="2"/></svg><span>غيّر اللعبة</span></button>
       <button id="btn-home" class="mid-btn"><span>الشاشة الأولى</span></button>
       <button id="btn-sound-pause" class="mid-btn sound-toggle"><span>الصوت شغال</span></button>
     </div>
@@ -106,6 +156,7 @@
 
   <div id="rotate-hint" class="hidden">لف الموبايل بالطول أحسن</div>
 </div>
+<script src="js/config.js"></script>
 <script src="js/game.js"></script>
 </body>
 </html>
